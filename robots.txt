@@ -3,4 +3,4 @@ Allow: /
 Disallow: /firebase-config.js
 Disallow: /admin.js
 
-Sitemap: https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/sitemap.xml
+Sitemap: https://skc47313-lang.github.io/MOVIEHUB/sitemap.xml

@@ -1,37 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/#category/Hollywood</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/#category/Hollywood</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/#category/Bollywood</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/#category/Bollywood</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/#category/Web%20Series</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/#category/Web%20Series</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/#privacy</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/#privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/#terms</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/#terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/#dmca</loc>
+    <loc>https://skc47313-lang.github.io/MOVIEHUB/#dmca</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>

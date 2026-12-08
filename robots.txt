@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /firebase-config.js
+Disallow: /admin.js
+
+Sitemap: https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/sitemap.xml

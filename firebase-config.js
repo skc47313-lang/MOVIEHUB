@@ -8,7 +8,7 @@
  */
 
 window.MOVIEHUB_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAckiV6O72zEU2xp0qAyfJhNNqTcaRruuI",
+ apiKey: "AIzaSyAckiV6O72zEU2xp0qAyfJhNNqTcaRruuI",
   authDomain: "moviehub-f0e73.firebaseapp.com",
   projectId: "moviehub-f0e73",
   storageBucket: "moviehub-f0e73.firebasestorage.app",

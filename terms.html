@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terms &amp; Conditions – MovieHub</title>
+<meta name="description" content="Terms and conditions for using MovieHub.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a12">
+<link rel="canonical" href="https://yourusername.github.io/moviehub/terms.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MovieHub">
+<meta property="og:title" content="Terms &amp; Conditions – MovieHub"><meta property="og:description" content="Terms and conditions for using MovieHub.">
+<meta property="og:url" content="https://yourusername.github.io/moviehub/terms.html"><meta property="og:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="page">
+<h1>Terms &amp; Conditions</h1><p class="updated">Last updated: December 2026</p>
+<p>Welcome to <span data-site="name">MovieHub</span>. By accessing or using this website you agree to these Terms. If you do not agree, please do not use the website.</p>
+<h2>1. Use of the website</h2>
+<ul><li>The website is provided free of charge for personal, non-commercial use.</li>
+<li>You must not misuse the website, attempt to break its security, scrape it in bulk, overload it, or access the admin area without permission.</li>
+<li>You must not use the website for anything unlawful.</li></ul>
+<h2>2. Content and copyright</h2>
+<p>Titles listed on the website are shared by the site administrator. We respect intellectual property rights. If you believe any content infringes your copyright, please follow our <a href="dmca.html">DMCA policy</a> and we will remove it promptly.</p>
+<p>Movie names, posters and trademarks belong to their respective owners.</p>
+<h2>3. Third-party links and services</h2>
+<p>Videos and downloads are served through third-party services such as Google Drive and YouTube. We are not responsible for their availability, quotas, terms or content. Your use of those services is subject to their terms.</p>
+<h2>4. User submissions</h2>
+<p>When you send a request or report you confirm it does not contain abusive, illegal or personal information. We may delete any submission at any time.</p>
+<h2>5. No warranty</h2>
+<p>The website is provided “as is” and “as available”, without warranties of any kind. We do not guarantee that it will always be available, error-free or that any file will remain accessible.</p>
+<h2>6. Limitation of liability</h2>
+<p>To the maximum extent permitted by law, <span data-site="name">MovieHub</span> is not liable for any loss or damage arising from your use of the website or any linked content.</p>
+<h2>7. Age</h2>
+<p>Some titles may be rated for mature audiences. Viewers under 18 should use the website under parental guidance.</p>
+<h2>8. Changes</h2>
+<p>We may change these Terms at any time. Continued use of the website after changes means you accept the new Terms.</p>
+<h2>9. Governing law</h2>
+<p>These Terms are governed by the laws of India.</p>
+<h2>10. Contact</h2>
+<p><a data-site="email" href="mailto:contact@example.com">contact@example.com</a></p>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { mountShell } from "./assets/js/ui.js";
+const site = await mountShell("");
+document.querySelectorAll("[data-site=name]").forEach(e => e.textContent = site.name);
+document.querySelectorAll("[data-site=email]").forEach(e => { e.textContent = site.email; if (e.tagName === "A") e.href = "mailto:" + site.email; });
+document.querySelectorAll("[data-site=url]").forEach(e => e.textContent = site.url);
+document.title = document.title.replace("MovieHub", site.name);
+
+</script>
+</body>
+</html>

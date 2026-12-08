@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Disclaimer – MovieHub</title>
+<meta name="description" content="Disclaimer for MovieHub.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a12">
+<link rel="canonical" href="https://yourusername.github.io/moviehub/disclaimer.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MovieHub">
+<meta property="og:title" content="Disclaimer – MovieHub"><meta property="og:description" content="Disclaimer for MovieHub.">
+<meta property="og:url" content="https://yourusername.github.io/moviehub/disclaimer.html"><meta property="og:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="page">
+<h1>Disclaimer</h1><p class="updated">Last updated: December 2026</p>
+<p>The information and content on <span data-site="name">MovieHub</span> is provided for general entertainment purposes only.</p>
+<ul>
+<li>Video files are stored on and streamed from Google Drive; this website only provides an interface to view them.</li>
+<li>Posters, titles, logos and trademarks are the property of their respective owners and are used for identification only.</li>
+<li>Ratings, descriptions and other details may not always be accurate or up to date.</li>
+<li>We are not responsible for the content, availability or policies of external websites and services linked from here.</li>
+<li>If you are a rights holder and want any title removed, please see our <a href="dmca.html">DMCA page</a> – we will act quickly.</li>
+</ul>
+<p>By using this website you accept this disclaimer. For questions contact <a data-site="email" href="mailto:contact@example.com">contact@example.com</a>.</p>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { mountShell } from "./assets/js/ui.js";
+const site = await mountShell("");
+document.querySelectorAll("[data-site=name]").forEach(e => e.textContent = site.name);
+document.querySelectorAll("[data-site=email]").forEach(e => { e.textContent = site.email; if (e.tagName === "A") e.href = "mailto:" + site.email; });
+document.querySelectorAll("[data-site=url]").forEach(e => e.textContent = site.url);
+document.title = document.title.replace("MovieHub", site.name);
+
+</script>
+</body>
+</html>

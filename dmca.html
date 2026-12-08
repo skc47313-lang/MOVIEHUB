@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DMCA &amp; Copyright – MovieHub</title>
+<meta name="description" content="How to request removal of copyrighted content from MovieHub.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a12">
+<link rel="canonical" href="https://yourusername.github.io/moviehub/dmca.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MovieHub">
+<meta property="og:title" content="DMCA &amp; Copyright – MovieHub"><meta property="og:description" content="How to request removal of copyrighted content from MovieHub.">
+<meta property="og:url" content="https://yourusername.github.io/moviehub/dmca.html"><meta property="og:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="page">
+<h1>DMCA / Copyright Policy</h1><p class="updated">Last updated: December 2026</p>
+<p><span data-site="name">MovieHub</span> respects the intellectual property of others and complies with the Digital Millennium Copyright Act (DMCA) and the Indian Copyright Act, 1957. We respond quickly to valid removal requests.</p>
+<h2>How to submit a takedown notice</h2>
+<p>If you are the copyright owner (or authorised to act for the owner) and believe content on this website infringes your rights, email <a data-site="email" href="mailto:contact@example.com">contact@example.com</a> with:</p>
+<ol>
+<li>Your full name, company (if any), address, phone and email.</li>
+<li>A description of the copyrighted work.</li>
+<li>The exact URL(s) on our website where the content appears.</li>
+<li>A statement that you have a good-faith belief the use is not authorised by the owner, its agent or the law.</li>
+<li>A statement that the information is accurate and, under penalty of perjury, that you are the owner or authorised to act on the owner’s behalf.</li>
+<li>Your physical or electronic signature.</li>
+</ol>
+<div class="box"><b>Response time:</b> valid notices are normally processed within 24–72 hours and the content is removed or disabled.</div>
+<h2>Counter-notice</h2>
+<p>If you believe content was removed by mistake, you may send a counter-notice to the same email with the details above and the reason you believe the removal was in error.</p>
+<h2>Repeat infringement</h2>
+<p>We remove content that is repeatedly reported with valid notices.</p>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { mountShell } from "./assets/js/ui.js";
+const site = await mountShell("");
+document.querySelectorAll("[data-site=name]").forEach(e => e.textContent = site.name);
+document.querySelectorAll("[data-site=email]").forEach(e => { e.textContent = site.email; if (e.tagName === "A") e.href = "mailto:" + site.email; });
+document.querySelectorAll("[data-site=url]").forEach(e => e.textContent = site.url);
+document.title = document.title.replace("MovieHub", site.name);
+
+</script>
+</body>
+</html>

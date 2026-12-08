@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About Us – MovieHub</title>
+<meta name="description" content="About MovieHub.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a12">
+<link rel="canonical" href="https://yourusername.github.io/moviehub/about.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MovieHub">
+<meta property="og:title" content="About Us – MovieHub"><meta property="og:description" content="About MovieHub.">
+<meta property="og:url" content="https://yourusername.github.io/moviehub/about.html"><meta property="og:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="page">
+<h1>About Us</h1>
+<p><span data-site="name">MovieHub</span> is a simple, fast and free place to discover movies and web series. No sign-up, no clutter – just pick a title and press play.</p>
+<div class="box">
+<h2 style="margin-top:0">What you get</h2>
+<ul>
+<li>HD streaming with a smooth, gesture-friendly player (swipe for volume, brightness and seeking).</li>
+<li>Multiple download qualities where available.</li>
+<li>Works on mobile, tablet and desktop – and can be installed like an app.</li>
+<li>Request any movie you want us to add.</li>
+</ul></div>
+<p>Have feedback? We’d love to hear from you on our <a href="contact.html">contact page</a>.</p>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { mountShell } from "./assets/js/ui.js";
+const site = await mountShell("");
+document.querySelectorAll("[data-site=name]").forEach(e => e.textContent = site.name);
+document.querySelectorAll("[data-site=email]").forEach(e => { e.textContent = site.email; if (e.tagName === "A") e.href = "mailto:" + site.email; });
+document.querySelectorAll("[data-site=url]").forEach(e => e.textContent = site.url);
+document.title = document.title.replace("MovieHub", site.name);
+
+</script>
+</body>
+</html>

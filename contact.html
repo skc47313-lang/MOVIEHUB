@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contact Us – MovieHub</title>
+<meta name="description" content="Contact MovieHub.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a12">
+<link rel="canonical" href="https://yourusername.github.io/moviehub/contact.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MovieHub">
+<meta property="og:title" content="Contact Us – MovieHub"><meta property="og:description" content="Contact MovieHub.">
+<meta property="og:url" content="https://yourusername.github.io/moviehub/contact.html"><meta property="og:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="page">
+<h1>Contact Us</h1>
+<p>For questions, feedback, business or copyright matters, email us at <a data-site="email" href="mailto:contact@example.com">contact@example.com</a>. We usually reply within 1–2 days.</p>
+<div class="box">
+<p><b>Want a movie added?</b> Use the request form – it reaches us instantly.</p>
+<button class="btn btn-primary js-request" type="button">Request a Movie</button>
+</div>
+<div class="box"><p><b>Copyright owners:</b> please see our <a href="dmca.html">DMCA policy</a>.</p></div>
+<p id="tg"></p>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { mountShell } from "./assets/js/ui.js";
+const site = await mountShell("");
+document.querySelectorAll("[data-site=name]").forEach(e => e.textContent = site.name);
+document.querySelectorAll("[data-site=email]").forEach(e => { e.textContent = site.email; if (e.tagName === "A") e.href = "mailto:" + site.email; });
+document.querySelectorAll("[data-site=url]").forEach(e => e.textContent = site.url);
+document.title = document.title.replace("MovieHub", site.name);
+if (site.telegram) document.getElementById("tg").innerHTML = `Join us on Telegram: <a href="${site.telegram}" target="_blank" rel="noopener">${site.telegram}</a>`;
+</script>
+</body>
+</html>

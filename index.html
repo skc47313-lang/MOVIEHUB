@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MovieHub – Watch &amp; Download Movies and Web Series in HD</title>
+<meta name="description" content="Watch and download the latest Hollywood, Bollywood, South movies and web series in HD. Free streaming, no sign-up required.">
+<meta name="keywords" content="movies, web series, watch online, download movies, HD movies, Bollywood, Hollywood, South movies">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0a0a12">
+<link rel="canonical" href="https://yourusername.github.io/moviehub/">
+<!-- Google Search Console: verification tag yahan paste karo (README step 7) -->
+<!-- <meta name="google-site-verification" content="PASTE_CODE"> -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MovieHub">
+<meta property="og:title" content="MovieHub – Watch &amp; Download Movies and Web Series in HD">
+<meta property="og:description" content="Watch and download the latest movies and web series in HD. Free, no sign-up.">
+<meta property="og:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<meta property="og:url" content="https://yourusername.github.io/moviehub/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MovieHub – Watch &amp; Download Movies and Web Series in HD">
+<meta name="twitter:description" content="Watch and download the latest movies and web series in HD.">
+<meta name="twitter:image" content="https://yourusername.github.io/moviehub/assets/img/og-image.png">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"MovieHub","url":"https://yourusername.github.io/moviehub/","potentialAction":{"@type":"SearchAction","target":"https://yourusername.github.io/moviehub/?q={search_term_string}","query-input":"required name=search_term_string"}}
+</script>
+</head>
+<body>
+<div id="site-header"></div>
+<main id="main">
+  <section class="hero" id="hero" aria-label="Featured">
+    <div class="hero-frame sk"></div>
+  </section>
+  <div id="home-sections">
+    <section class="section"><div class="grid">
+      <div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div>
+    </div></section>
+  </div>
+  <noscript><p class="empty">Please enable JavaScript to browse movies.</p></noscript>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+  if (location.hash === "#admin") import("./assets/js/admin.js");
+  else import("./assets/js/home.js");
+  addEventListener("hashchange", () => { if (location.hash === "#admin" || document.body.dataset.admin) location.reload(); });
+</script>
+</body>
+</html>

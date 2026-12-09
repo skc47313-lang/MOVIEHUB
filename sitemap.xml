@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Admin dashboard > Tools & SEO > "Download sitemap.xml" se nayi file banao aur isko replace karo -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://yourusername.github.io/moviehub/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
-<url><loc>https://yourusername.github.io/moviehub/about.html</loc><priority>0.3</priority></url>
-<url><loc>https://yourusername.github.io/moviehub/contact.html</loc><priority>0.3</priority></url>
-<url><loc>https://yourusername.github.io/moviehub/privacy-policy.html</loc><priority>0.3</priority></url>
-<url><loc>https://yourusername.github.io/moviehub/terms.html</loc><priority>0.3</priority></url>
-<url><loc>https://yourusername.github.io/moviehub/dmca.html</loc><priority>0.3</priority></url>
-<url><loc>https://yourusername.github.io/moviehub/disclaimer.html</loc><priority>0.3</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/about.html</loc><priority>0.3</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/contact.html</loc><priority>0.3</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/privacy-policy.html</loc><priority>0.3</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/terms.html</loc><priority>0.3</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/dmca.html</loc><priority>0.3</priority></url>
+<url><loc>https://skc47313-lang.github.io/MOVIEHUB/disclaimer.html</loc><priority>0.3</priority></url>
 </urlset>

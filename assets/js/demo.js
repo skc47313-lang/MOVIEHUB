@@ -58,7 +58,8 @@ const catalog = RAW.map((r, i) => {
   const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + year;
   const poster = svgArt(title, i, 400, 600);
   const backdrop = svgArt(title, i, 1280, 540);
-  const item = { id, title, year, category, genres, rating, badge, quality, language, poster, backdrop, createdAt: Date.now() - i * 86400000 };
+  const type = category === "Web Series" ? "series" : "movie";
+  const item = { id, title, year, category, type, genres, rating, badge, quality, language, poster, backdrop, createdAt: Date.now() - i * 86400000 };
   movies[id] = {
     ...item,
     duration: category === "Web Series" ? "8 Episodes" : "2h 1" + (i % 6) + "m",
@@ -68,16 +69,20 @@ const catalog = RAW.map((r, i) => {
     cast: "Actor One, Actor Two, Actor Three",
     tags: [title.toLowerCase(), category.toLowerCase(), ...genres.map(g => g.toLowerCase())],
     screenshots: [svgArt(title + " scene", i + 1, 960, 540), svgArt(title + " scene", i + 3, 960, 540), svgArt(title + " scene", i + 5, 960, 540), svgArt(title + " scene", i + 7, 960, 540)],
-    driveLink: "",
-    streamUrl: SAMPLE_STREAM,
-    downloads: [{ label: "480p", url: SAMPLE_STREAM, size: "450MB" }, { label: "720p", url: SAMPLE_STREAM, size: "1.1GB" }, { label: "1080p", url: SAMPLE_STREAM, size: "2.4GB" }],
+    watchUrl: SAMPLE_STREAM,
+    downloads: type === "series" ? [] : [{ label: "480p", url: SAMPLE_STREAM, size: "450MB" }, { label: "720p", url: SAMPLE_STREAM, size: "1.1GB" }, { label: "1080p", url: SAMPLE_STREAM, size: "2.4GB" }],
+    seasons: type !== "series" ? [] : [1, 2].map(n => ({
+      name: "Season " + n,
+      packs: [{ label: "Complete Season " + n + " (zip) 720p", url: "https://example.com/pack" + n, size: "6.4GB" }],
+      episodes: [1, 2, 3, 4].map(e => ({ title: "Episode " + e, watch: e === 4 && n === 2 ? "" : SAMPLE_STREAM, links: [{ label: "720p Drive", url: "https://example.com/s" + n + "e" + e + "-720" }, { label: "720p Instant", url: "https://example.com/s" + n + "e" + e + "-720i" }, { label: "1080p Drive", url: "https://example.com/s" + n + "e" + e + "-1080" }] }))
+    })),
     trailer: ""
   };
   return item;
 });
 
 export const DEMO = {
-  site: { hero: catalog.slice(0, 5).map((m, k) => ({ id: m.id, tagline: ["A new world is waking up…", "Trust no one. Not even yourself.", "Every rain has a story.", "Home is 400 million km away.", "One crown. Five kingdoms."][k], image: "" })) },
+  site: { hero: [] },
   catalog,
   movies
 };

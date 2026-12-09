@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yourusername.github.io/moviehub/sitemap.xml
+Sitemap: https://skc47313-lang.github.io/MOVIEHUB/sitemap.xml

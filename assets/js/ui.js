@@ -1,10 +1,11 @@
-// Shared UI: header, footer, mobile nav, cards, toast, modals, PWA
-import { getSite, submitPublic, driveImage, isConfigured } from "./data.js";
+// Shared UI: header, footer, theme, mobile nav, cards, toast, modals, PWA
+import { cachedBoot, loadBoot, withDefaults, submitPublic, isConfigured } from "./data.js";
+import { driveImage } from "./links.js";
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const slugify = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+export const slugify = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 export const img = (u, w) => driveImage(u, w);
 
 const P = {
@@ -32,31 +33,44 @@ const P = {
   telegram: '<path d="M21.5 4.2 2.9 11.4c-1.2.5-1.2 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.8c.3-1.3-.5-1.9-1.5-1.4zM8.6 14.1l9.6-6.1c.5-.3.9-.1.5.2l-7.9 7.2-.3 3.3z"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  moon: '<path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   whatsapp: '<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.2 2.2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4z"/>'
 };
 export function icon(n, cls = "") { return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[n] || ""}</svg>`; }
 
-const ROOT = (() => { const s = document.currentScript; return ""; })();
 
-export function badgeHtml(b) {
-  if (!b) return "";
-  const cls = b === "NEW" ? "b-new" : b === "TRENDING" ? "b-trend" : "b-pop";
-  return `<span class="badge ${cls}">${esc(b)}</span>`;
+// ---------------- Theme (per visitor; admin only controls the default) ----------------
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+export function currentTheme() { return document.documentElement.dataset.theme === "dark" ? "dark" : "light"; }
+function paintTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#171a20" : "#ffffff";
+}
+export function toggleTheme() { const t = currentTheme() === "dark" ? "light" : "dark"; lsSet("mh:theme", t); paintTheme(t); }
+// Admin default applies only while the visitor has not picked their own theme.
+function applyLook(site) {
+  if (!lsGet("mh:theme")) paintTheme(site.theme === "dark" ? "dark" : "light");
+  const root = document.documentElement.style;
+  if (site.accent && /^#[0-9a-f]{3,8}$/i.test(site.accent)) root.setProperty("--accent", site.accent); else root.removeProperty("--accent");
 }
 
-export function cardHtml(m) {
-  const genres = (m.genres || []).slice(0, 2).join(" • ");
+export function badgeHtml(b) { return b ? `<span class="badge">${esc(b)}</span>` : ""; }
+export function reveal(root = document) { $$("img:not(.in)", root).forEach(i => { if (i.complete && i.naturalWidth) i.classList.add("in"); }); }
+const IMG_ATTR = `onload="this.classList.add('in')" onerror="this.onerror=null;this.src='assets/img/poster-fallback.svg';this.classList.add('in')"`;
+export { IMG_ATTR };
+
+export function cardHtml(m, i = 99) {
+  const meta = [m.type === "series" ? "Series" : "", m.year, m.language].filter(Boolean).join(" · ");
   return `<a class="card" href="movie.html?id=${encodeURIComponent(m.id)}" title="${esc(m.title)}">
     <div class="card-img">
-      <img loading="lazy" src="${esc(img(m.poster, 500))}" alt="${esc(m.title)} poster" onerror="this.src='assets/img/poster-fallback.svg'">
-      ${badgeHtml(m.badge)}
+      <img ${i < 6 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${esc(img(m.poster, 400))}" alt="${esc(m.title)} poster" ${IMG_ATTR}>
+      ${m.quality ? `<span class="tag-q">${esc(m.quality)}</span>` : ""}${badgeHtml(m.badge)}
     </div>
-    <div class="card-body">
-      <h3 class="card-title">${esc(m.title)}</h3>
-      <div class="card-meta1"><span class="q">${esc(m.quality || "HD")}</span><span class="g">${esc(genres)}</span></div>
-      <div class="card-meta2"><span class="r">${icon("star")} ${m.rating ? Number(m.rating).toFixed(1) : "–"}</span><span class="sep"></span><span class="y">${icon("cal")} ${esc(m.year || "")}</span></div>
-      <span class="card-play">${icon("play")}</span>
-    </div>
+    <h3 class="card-title">${esc(m.title)}</h3>
+    <div class="card-meta">${m.rating ? `<span class="r">★ ${Number(m.rating).toFixed(1)}</span> · ` : ""}${esc(meta)}</div>
   </a>`;
 }
 
@@ -93,11 +107,11 @@ export function openRequest() {
     $("#reqForm", m).addEventListener("submit", async e => {
       e.preventDefault();
       const f = new FormData(e.target);
-      const last = +(localStorage.getItem("mh:lastReq") || 0);
+      const last = +(lsGet("mh:lastReq") || 0);
       if (Date.now() - last < 60000) return toast("Please wait a minute before sending another request.", "err");
       try {
         await submitPublic("requests", { title: String(f.get("title")).slice(0, 150), name: String(f.get("name") || "").slice(0, 60), note: String(f.get("note") || "").slice(0, 400) });
-        try { localStorage.setItem("mh:lastReq", Date.now()); } catch (er) { }
+        lsSet("mh:lastReq", Date.now());
         toast("Request sent! We'll try to add it soon.", "ok"); close();
       } catch (er) { toast("Could not send. Try again later.", "err"); }
     });
@@ -105,31 +119,29 @@ export function openRequest() {
 }
 
 // ---------------- Header / Footer ----------------
+const logoHtml = site => `<span class="logo-mark">${icon("play")}</span><span>${esc(site.name)}</span>`;
 function headerHtml(site, active) {
   const cats = site.categories || [];
-  const main = cats.slice(0, site.navMain ?? 3);
-  const more = cats.slice(site.navMain ?? 3);
-  const catIcon = i => ["film", "bolt", "tv"][i % 3];
+  const n = site.navMain ?? 4;
+  const main = cats.slice(0, n), more = cats.slice(n);
   return `
   ${site.announcement ? `<div class="announce">${esc(site.announcement)}</div>` : ""}
-  ${site.demo ? `<div class="announce demo">Demo mode — showing sample titles.</div>` : ""}
+  ${site.demo ? `<div class="announce demo">Demo mode - showing sample titles.</div>` : ""}
   <header class="topbar">
     <div class="wrap topbar-in">
-      <a href="./" class="logo" aria-label="${esc(site.name)} home">
-        <svg viewBox="0 0 32 32" class="logo-mark" aria-hidden="true"><path d="M6 3.5v25a1.5 1.5 0 0 0 2.3 1.3l20-12.5a1.5 1.5 0 0 0 0-2.6l-20-12.5A1.5 1.5 0 0 0 6 3.5z" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b56bff"/><stop offset="1" stop-color="#7c2cff"/></linearGradient></defs></svg>
-        <span>${esc(site.name)}</span>
-      </a>
-      <a href="./" class="pill ${active === "home" ? "active" : ""} hide-m">${icon("home")} Home</a>
+      <a href="./" class="logo" aria-label="${esc(site.name)} home">${logoHtml(site)}</a>
+      <nav class="nav hide-m" aria-label="Categories">
+        <a class="nl ${active === "home" ? "active" : ""}" href="./">Home</a>
+        ${main.map((c, i) => `<a class="nl ${i > 2 ? "xl" : ""} ${active === c ? "active" : ""}" href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}
+        <div class="dd"><button class="nl dd-btn" type="button">More ${icon("chevD")}</button><div class="dd-menu">${more.map(c => `<a href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}<a href="./?sort=top">Top Rated</a><a href="./?sort=latest">Latest</a></div></div>
+      </nav>
       <form class="search hide-m" action="./" role="search">
         ${icon("search")}<input type="search" name="q" placeholder="Search movies, series…" aria-label="Search" autocomplete="off">
         <div class="suggest"></div>
       </form>
-      <nav class="cats hide-m" aria-label="Categories">
-        ${main.map((c, i) => `<a class="pill ${active === c ? "active" : ""}" href="./?cat=${encodeURIComponent(c)}">${icon(catIcon(i))} ${esc(c)}</a>`).join("")}
-        ${more.length ? `<div class="dd"><button class="pill dd-btn" type="button">More ${icon("chevD")}</button><div class="dd-menu">${more.map(c => `<a href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}<a href="./?sort=top">Top Rated</a></div></div>` : ""}
-      </nav>
       <div class="top-actions">
         <button class="icon-btn show-m js-search" aria-label="Search">${icon("search")}</button>
+        <button class="icon-btn theme-btn js-theme" title="Switch light / dark theme" aria-label="Switch light / dark theme">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
         <button class="icon-btn js-request hide-m" title="Request a movie" aria-label="Request a movie">${icon("plus")}</button>
         <button class="icon-btn js-install" title="Install app" aria-label="Install app" hidden>${icon("app")}</button>
         <button class="icon-btn show-m js-menu" aria-label="Menu">${icon("menu")}</button>
@@ -138,9 +150,9 @@ function headerHtml(site, active) {
   </header>
   <div class="msearch"><form action="./" role="search" class="search">${icon("search")}<input type="search" name="q" placeholder="Search movies, series…" aria-label="Search"><button type="button" class="icon-btn js-msclose" aria-label="Close">${icon("close")}</button><div class="suggest"></div></form></div>
   <aside class="drawer" aria-label="Menu"><div class="drawer-box">
-    <div class="drawer-head"><strong>${esc(site.name)}</strong><button class="icon-btn js-dclose" aria-label="Close">${icon("close")}</button></div>
+    <div class="drawer-head"><a href="./" class="logo" style="padding:0">${logoHtml(site)}</a><button class="icon-btn js-dclose" aria-label="Close">${icon("close")}</button></div>
     <a href="./">${icon("home")} Home</a>
-    ${cats.map((c, i) => `<a href="./?cat=${encodeURIComponent(c)}">${icon(catIcon(i))} ${esc(c)}</a>`).join("")}
+    ${cats.map((c, i) => `<a href="./?cat=${encodeURIComponent(c)}">${icon(["film", "bolt", "tv"][i % 3])} ${esc(c)}</a>`).join("")}
     <a href="./?sort=top">${icon("star")} Top Rated</a>
     <button class="js-request">${icon("plus")} Request a Movie</button>
     ${site.telegram ? `<a href="${esc(site.telegram)}" target="_blank" rel="noopener">${icon("telegram")} Join Telegram</a>` : ""}
@@ -148,13 +160,13 @@ function headerHtml(site, active) {
   </div></aside>`;
 }
 
-function footerHtml(site) {
+function footerHtml(site, active) {
   const y = new Date().getFullYear();
   return `<footer class="footer"><div class="wrap">
     <div class="foot-grid">
-      <div><a href="./" class="logo"><svg viewBox="0 0 32 32" class="logo-mark"><path d="M6 3.5v25a1.5 1.5 0 0 0 2.3 1.3l20-12.5a1.5 1.5 0 0 0 0-2.6l-20-12.5A1.5 1.5 0 0 0 6 3.5z" fill="#9b4dff"/></svg><span>${esc(site.name)}</span></a>
+      <div><a href="./" class="logo">${logoHtml(site)}</a>
         <p class="muted">${esc(site.tagline)}</p>
-        ${site.telegram ? `<a class="btn btn-tg sm" href="${esc(site.telegram)}" target="_blank" rel="noopener">${icon("telegram")} Join Telegram</a>` : ""}
+        ${site.telegram ? `<a class="btn btn-tg sm" style="display:inline-flex" href="${esc(site.telegram)}" target="_blank" rel="noopener">${icon("telegram")} Join Telegram</a>` : ""}
       </div>
       <div><h4>Browse</h4>${(site.categories || []).slice(0, 6).map(c => `<a href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>
       <div><h4>Help</h4><a href="about.html">About Us</a><a href="contact.html">Contact Us</a><button class="linkbtn js-request">Request a Movie</button></div>
@@ -164,55 +176,68 @@ function footerHtml(site) {
     <p class="copy">© ${y} ${esc(site.name)}. All rights reserved.</p>
   </div></footer>
   <nav class="bnav" aria-label="Mobile navigation">
-    <a href="./" class="${site._active === "home" ? "on" : ""}">${icon("home")}<span>Home</span></a>
+    <a href="./" class="${active === "home" ? "on" : ""}">${icon("home")}<span>Home</span></a>
     <button class="js-search">${icon("search")}<span>Search</span></button>
     <button class="js-menu">${icon("grid")}<span>Categories</span></button>
     <button class="js-request">${icon("plus")}<span>Request</span></button>
   </nav>`;
 }
 
-let _catalogForSuggest = null;
+let _catalogForSuggest = null, _bound = false;
 export function setSuggestCatalog(c) { _catalogForSuggest = c; }
 
-export async function mountShell(active = "") {
-  const site = await getSite();
-  site._active = active;
+// Renders header + footer immediately (no waiting for the network).
+export function renderShell(site, active = "") {
   const h = $("#site-header"), f = $("#site-footer");
   if (h) h.innerHTML = headerHtml(site, active);
-  if (f) f.innerHTML = footerHtml(site);
+  if (f) f.innerHTML = footerHtml(site, active);
+  applyLook(site);
   document.body.classList.add("ready");
 
-  // events
-  document.addEventListener("click", e => {
-    const t = e.target.closest("button, a");
-    if (!t) { $$(".dd.open").forEach(d => d.classList.remove("open")); return; }
-    if (t.classList.contains("js-request")) { e.preventDefault(); closeDrawer(); openRequest(); }
-    else if (t.classList.contains("js-menu")) { $(".drawer")?.classList.add("open"); }
-    else if (t.classList.contains("js-dclose")) closeDrawer();
-    else if (t.classList.contains("js-search")) { $(".msearch")?.classList.add("open"); setTimeout(() => $(".msearch input")?.focus(), 50); }
-    else if (t.classList.contains("js-msclose")) $(".msearch")?.classList.remove("open");
-    else if (t.classList.contains("dd-btn")) t.parentElement.classList.toggle("open");
-    if (!t.classList.contains("dd-btn")) $$(".dd.open").forEach(d => d.classList.remove("open"));
-  });
-  $(".drawer")?.addEventListener("click", e => { if (e.target.classList.contains("drawer")) closeDrawer(); });
-  function closeDrawer() { $(".drawer")?.classList.remove("open"); }
+  if (!_bound) {
+    _bound = true;
+    const closeDrawer = () => $(".drawer")?.classList.remove("open");
+    document.addEventListener("click", e => {
+      const t = e.target.closest("button, a");
+      if (!t) { $$(".dd.open").forEach(d => d.classList.remove("open")); return; }
+      if (t.classList.contains("js-request")) { e.preventDefault(); closeDrawer(); openRequest(); }
+      else if (t.classList.contains("js-theme")) toggleTheme();
+      else if (t.classList.contains("js-menu")) $(".drawer")?.classList.add("open");
+      else if (t.classList.contains("js-dclose")) closeDrawer();
+      else if (t.classList.contains("js-search")) { $(".msearch")?.classList.add("open"); setTimeout(() => $(".msearch input")?.focus(), 50); }
+      else if (t.classList.contains("js-msclose")) $(".msearch")?.classList.remove("open");
+      else if (t.classList.contains("dd-btn")) t.parentElement.classList.toggle("open");
+      if (!t.classList.contains("dd-btn")) $$(".dd.open").forEach(d => d.classList.remove("open"));
+    });
+    document.addEventListener("click", e => { if (e.target.classList?.contains("drawer")) closeDrawer(); });
+    initPWA();
+  }
 
-  // search suggestions
   $$(".search").forEach(form => {
     const inp = $("input", form), box = $(".suggest", form);
     const q0 = new URLSearchParams(location.search).get("q"); if (q0) inp.value = q0;
     inp.addEventListener("input", async () => {
       const q = inp.value.trim().toLowerCase();
       if (q.length < 2) { box.innerHTML = ""; box.classList.remove("on"); return; }
-      if (!_catalogForSuggest) { const { getCatalog } = await import("./data.js"); _catalogForSuggest = await getCatalog(); }
+      if (!_catalogForSuggest) { _catalogForSuggest = (cachedBoot() || {}).catalog || []; }
       const res = _catalogForSuggest.filter(m => (m.title + " " + (m.genres || []).join(" ") + " " + m.year).toLowerCase().includes(q)).slice(0, 6);
       box.innerHTML = res.map(m => `<a href="movie.html?id=${encodeURIComponent(m.id)}"><img src="${esc(img(m.poster, 120))}" alt=""><span><b>${esc(m.title)}</b><small>${esc(m.year || "")} · ${esc(m.category || "")}</small></span></a>`).join("") || `<p class="muted">No results</p>`;
       box.classList.add("on");
     });
     inp.addEventListener("blur", () => setTimeout(() => box.classList.remove("on"), 200));
   });
+}
 
-  initPWA();
+const sig = s => JSON.stringify([s.name, s.tagline, s.categories, s.navMain, s.announcement, s.telegram, s.footerNote, s.theme, s.accent, s.demo]);
+export const siteChanged = (a, b) => sig(a) !== sig(b);
+
+// For simple pages (legal, 404): instant shell from cache; first visit waits once for the server.
+export async function mountShell(active = "") {
+  const c = cachedBoot();
+  let site = c ? c.site : withDefaults({});
+  if (!c && isConfigured) { try { site = (await loadBoot()).site; } catch (e) { } }
+  renderShell(site, active);
+  if (c) loadBoot().then(b => { if (siteChanged(site, b.site)) { site = b.site; renderShell(site, active); } }).catch(() => { });
   return site;
 }
 

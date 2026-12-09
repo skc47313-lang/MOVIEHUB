@@ -9,6 +9,8 @@
 //         0-9 jump %, [ ] speed, B/N brightness
 // =====================================================================
 
+import { pcloudDirect, isHls } from "./links.js";
+
 const I = {
   play: '<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/>',
   pause: '<rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/>',
@@ -27,6 +29,7 @@ const I = {
   fit: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9 6 12l2 3M16 9l2 3-2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   cc: '<rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M17 10.2a2.3 2.3 0 1 0 0 3.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
   seek: '<path d="M5 12h14M5 12l4-4M5 12l4 4M19 12l-4-4M19 12l-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  next: '<path d="M6 5.5v13a1 1 0 0 0 1.5.86l9.5-6.5a1 1 0 0 0 0-1.72L7.5 4.64A1 1 0 0 0 6 5.5z"/><rect x="18" y="5" width="2.4" height="14" rx="1"/>',
   speed: '<path d="M12 4a9 9 0 0 0-7.8 13.5h15.6A9 9 0 0 0 12 4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m12 14 4-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
 };
 const svg = (n, c = "") => `<svg class="vi ${c}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I[n]}</svg>`;
@@ -43,7 +46,8 @@ const store = {
 };
 
 export function createPlayer(root, opts) {
-  const { sources = [], iframe = "", title = "", poster = "", storageKey = "" } = opts;
+  const { sources = [], iframe = "", open = "", title = "", poster = "", storageKey = "", onNext = null, autoplay = false } = opts;
+  let hls = null, destroyed = false;
   root.classList.add("vp");
   root.tabIndex = 0;
   root.innerHTML = `
@@ -66,6 +70,7 @@ export function createPlayer(root, opts) {
         <button class="vp-btn vp-pp" aria-label="Play">${svg("play")}</button>
         <button class="vp-btn vp-b10" aria-label="Back 10 seconds">${svg("back")}</button>
         <button class="vp-btn vp-f10" aria-label="Forward 10 seconds">${svg("fwd")}</button>
+        ${onNext ? `<button class="vp-btn vp-nextb" aria-label="Next episode" title="Next episode">${svg("next")}</button>` : ""}
         <div class="vp-vol"><button class="vp-btn vp-mute" aria-label="Mute">${svg("vol")}</button><input class="vp-vr" type="range" min="0" max="1" step="0.02" aria-label="Volume"></div>
         <button class="vp-time" title="Toggle remaining time">0:00 / 0:00</button>
         <span class="vp-sp"></span>
@@ -95,17 +100,41 @@ export function createPlayer(root, opts) {
   applyBrightness(); applyFit();
 
   // ---------- source loading with fallback ----------
-  function tryNext() {
-    clearTimeout(loadTimer);
+  function killHls() { if (hls) { try { hls.destroy(); } catch (e) { } hls = null; } }
+  let hlsLib = null;
+  function loadHlsLib() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    return hlsLib || (hlsLib = new Promise((res, rej) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
+      sc.onload = () => res(window.Hls); sc.onerror = () => rej(new Error("hls"));
+      document.head.appendChild(sc);
+    }));
+  }
+  async function tryNext() {
+    if (destroyed) return;
+    clearTimeout(loadTimer); killHls();
     srcIndex++;
     if (srcIndex >= sources.length) return fallbackIframe();
     if (srcIndex > 0) note("Trying server " + (srcIndex + 1) + "…");
-    v.src = sources[srcIndex];
-    v.load();
-    loadTimer = setTimeout(() => { if (v.readyState < 1) tryNext(); }, 20000);
-    v.play().catch(() => { });
+    let src = sources[srcIndex];
+    const my = srcIndex;
+    loadTimer = setTimeout(() => { if (my === srcIndex && v.readyState < 1) tryNext(); }, 20000);
+    try {
+      if (src.startsWith("pcloud:")) src = await pcloudDirect(src.slice(7));
+      if (destroyed || my !== srcIndex) return;
+      if (isHls(src) && !v.canPlayType("application/vnd.apple.mpegurl")) {
+        const Hls = await loadHlsLib();
+        if (destroyed || my !== srcIndex) return;
+        if (!Hls.isSupported()) throw new Error("no hls");
+        hls = new Hls({ maxBufferLength: 30 });
+        hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) tryNext(); });
+        hls.loadSource(src); hls.attachMedia(v);
+      } else { v.src = src; v.load(); }
+      v.play().catch(() => { });
+    } catch (e) { if (my === srcIndex) tryNext(); }
   }
-  v.addEventListener("error", () => { if (started) tryNext(); });
+  v.addEventListener("error", () => { if (started && !hls) tryNext(); });
   v.addEventListener("loadedmetadata", () => {
     clearTimeout(loadTimer); note("");
     const t = store.get("vp:pos:" + storageKey, 0);
@@ -114,10 +143,18 @@ export function createPlayer(root, opts) {
       showResume(t);
     }
   });
+  const openLink = open ? `<a class="vp-open" href="${open.replace(/"/g, "&quot;")}" target="_blank" rel="noopener nofollow">Open in new tab ↗</a>` : "";
   function fallbackIframe() {
-    if (!iframe) { note("Video could not be loaded. Please try the download link or report it."); spin(false); return; }
+    killHls(); v.pause();
+    if (!iframe) {
+      spin(false);
+      note("This link can't be played inside the page.");
+      root.insertAdjacentHTML("beforeend", `<div class="vp-fail"><p>This link can't be played inside the page.</p>${openLink || "<p>Please try the download button below.</p>"}</div>`);
+      return;
+    }
     root.classList.add("vp-iframe");
-    root.innerHTML = `<iframe src="${iframe}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe><div class="vp-iframe-note">Basic player (Google Drive). Gestures are not available here.</div>`;
+    const isr = /youtube-nocookie/.test(iframe) ? iframe + "&autoplay=1" : iframe;
+    root.innerHTML = `<iframe src="${isr}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer"></iframe><div class="vp-iframe-note">Basic player - gestures are not available here. ${openLink}</div>`;
   }
   function start() {
     if (started) return v.play();
@@ -125,6 +162,7 @@ export function createPlayer(root, opts) {
     if (!sources.length) return fallbackIframe();
     spin(true); tryNext();
   }
+  if (!sources.length && !iframe) root.classList.add("vp-nolink");
 
   // ---------- helpers ----------
   function note(t) { msg.textContent = t; msg.classList.toggle("on", !!t); }
@@ -203,7 +241,8 @@ export function createPlayer(root, opts) {
     muteBtn.innerHTML = svg(v.muted || v.volume === 0 ? "mute" : v.volume < .5 ? "volLow" : "vol");
     vr.style.setProperty("--p", (v.muted ? 0 : v.volume) * 100 + "%");
   });
-  v.addEventListener("ended", () => { if (storageKey) store.set("vp:pos:" + storageKey, 0); if (loop) { v.currentTime = 0; v.play(); } });
+  v.addEventListener("ended", () => { if (storageKey) store.set("vp:pos:" + storageKey, 0); if (loop) { v.currentTime = 0; v.play(); } else if (onNext) onNext(); });
+  const nb = q(".vp-nextb"); if (nb) nb.onclick = () => onNext();
   vr.value = v.volume; vr.style.setProperty("--p", v.volume * 100 + "%");
 
   function updateTime() {
@@ -272,7 +311,8 @@ export function createPlayer(root, opts) {
         <button data-go="sleep">${svg("pause")} Sleep timer <span>${sleepTimer ? "On" : "Off"}</span></button>
         <button data-act="loop">${svg("back")} Loop <span>${loop ? "On" : "Off"}</span></button>
         <button data-act="bright">${svg("sun")} Reset brightness <span>${Math.round(brightness / 1.5 * 100)}%</span></button>
-        ${iframe ? `<button data-act="iframe">${svg("play")} Switch server <span>Drive player</span></button>` : ""}
+        ${iframe ? `<button data-act="iframe">${svg("play")} Switch server <span>Basic player</span></button>` : ""}
+        ${open ? `<button data-act="newtab">${svg("seek")} Open link in new tab</button>` : ""}
         <div class="vp-keys">Tips: swipe right side = volume · left side = brightness · swipe sideways = seek · double-tap sides = 10s</div>`;
     } else if (page === "speed") {
       h = `<div class="vp-mh"><button data-go="main">‹</button> Playback speed</div>` + speeds.map(s => `<button data-speed="${s}" class="${v.playbackRate === s ? "on" : ""}">${s === 1 ? "Normal" : s + "x"}</button>`).join("");
@@ -297,6 +337,7 @@ export function createPlayer(root, opts) {
     if (a === "loop") { loop = !loop; openMenu("main"); }
     if (a === "bright") { setBrightness(1); openMenu("main"); }
     if (a === "iframe") { v.pause(); fallbackIframe(); }
+    if (a === "newtab") { window.open(open, "_blank", "noopener"); closeMenu(); }
   });
   function closeMenu() { menu.hidden = true; showControls(); }
   document.addEventListener("pointerdown", e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest(".vp-setbtn,.vp-spd")) closeMenu(); });
@@ -412,5 +453,13 @@ export function createPlayer(root, opts) {
   document.addEventListener("keydown", onKey);
 
   root.classList.add("vp-show", "vp-paused");
-  return { video: v, start, togglePlay, el: root };
+  function destroy() {
+    destroyed = true; clearTimeout(loadTimer); clearTimeout(sleepTimer); clearTimeout(hideTimer);
+    document.removeEventListener("keydown", onKey);
+    killHls();
+    try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) { }
+    root.className = ""; root.innerHTML = "";
+  }
+  if (autoplay) setTimeout(start, 0);
+  return { video: v, start, togglePlay, destroy, el: root, get started() { return started; } };
 }

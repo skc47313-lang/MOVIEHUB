@@ -16,7 +16,7 @@ export function driveImage(url, w = 1000) {
 }
 
 export function ytId(u) { const m = String(u || "").match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ""; }
-const VIDEO_EXT = /\.(mp4|m4v|webm|mov|ogv|mkv)(\?|#|$)/i;
+const VIDEO_EXT = /\.(mp4|m4v|webm|mov|ogv|mkv)(\?|#|\/|$)/i;
 const HLS_EXT = /\.m3u8(\?|#|$)/i;
 const EMBED_HOSTS = /(streamtape|doodstream|dood\.|mixdrop|filemoon|vidhide|streamwish|voe\.sx|ok\.ru|rumble\.com\/embed|mega\.nz\/embed|streamlare|upstream|vidmoly|mp4upload|embedsito|fembed|sendvid|streamsb)/i;
 
@@ -31,6 +31,10 @@ export function detect(url) {
   if (isDrive(u)) return driveId(u) ? { kind: "drive", label: "Google Drive" } : { kind: "invalid", label: "Looks like Drive but no file ID found" };
   if (HLS_EXT.test(u)) return { kind: "hls", label: "HLS stream (.m3u8)" };
   if (/dropbox\.com/.test(u)) return { kind: "dropbox", label: "Dropbox" };
+  if (/1drv\.ms|onedrive\.live\.com|sharepoint\.com/.test(u)) return { kind: "onedrive", label: "OneDrive" };
+  if (/mega\.(nz|io)\/(file|embed)/.test(u)) return { kind: "mega", label: "MEGA" };
+  if (/archive\.org\/(details|download|embed)/.test(u)) return { kind: "archive", label: "Internet Archive" };
+  if (/streamable\.com\/(?!e\/)\w+/.test(u)) return { kind: "streamable", label: "Streamable" };
   if (/pcloud\.(link|com)|u\.pcloud/.test(u)) return { kind: "pcloud", label: "pCloud" };
   if (/vimeo\.com/.test(u)) return { kind: "vimeo", label: "Vimeo" };
   if (/dailymotion\.com|dai\.ly/.test(u)) return { kind: "dailymotion", label: "Dailymotion" };
@@ -68,10 +72,29 @@ export function playSpec(url, site = {}) {
     }
     case "vimeo": { const m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/); spec.iframe = m ? `https://player.vimeo.com/video/${m[1]}` : u; break; }
     case "dailymotion": { const m = u.match(/(?:video\/|dai\.ly\/)([a-z0-9]+)/i); spec.iframe = m ? `https://www.dailymotion.com/embed/video/${m[1]}` : u; break; }
+    case "onedrive": {
+      // public OneDrive share link -> direct content url (works for personal OneDrive), page embed as fallback
+      try { const b = btoa(unescape(encodeURIComponent(u))).replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-"); spec.sources.push(`https://api.onedrive.com/v1.0/shares/u!${b}/root/content`); } catch (e) { }
+      spec.iframe = u.includes("embed") ? u : u + (u.includes("?") ? "&" : "?") + "action=embedview"; break;
+    }
+    case "mega": spec.iframe = u.replace("mega.nz/file/", "mega.nz/embed/").replace("mega.io/file/", "mega.io/embed/"); break;
+    case "archive": {
+      const m = u.match(/archive\.org\/(?:details|embed)\/([^/?#]+)/);
+      if (m) spec.iframe = `https://archive.org/embed/${m[1]}`; else spec.sources.push(u);
+      break;
+    }
+    case "streamable": { const m = u.match(/streamable\.com\/(\w+)/); spec.iframe = m ? `https://streamable.com/e/${m[1]}` : u; break; }
     case "hls": case "direct": spec.sources.push(u); break;
     case "embed": spec.iframe = u; break;
     default: spec.sources.push(u); spec.iframe = u; // unknown: try as video first, then as a page
   }
+  // plain http:// links are blocked as "mixed content" on an https site - try the https version first
+  if (/^http:\/\//i.test(u)) {
+    const up = x => x.replace(/^http:\/\//i, "https://");
+    spec.sources = [...spec.sources.map(x => /^http:/i.test(x) ? up(x) : null).filter(Boolean), ...spec.sources];
+    if (/^http:/i.test(spec.iframe)) spec.iframe = up(spec.iframe);
+  }
+  spec.sources = [...new Set(spec.sources)];
   return spec;
 }
 

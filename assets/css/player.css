@@ -92,8 +92,6 @@
 
 /* iframe fallback */
 .vp.vp-iframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vp-iframe-note{position:absolute;left:0;right:0;bottom:-1px;transform:translateY(100%);font-size:12.5px;color:#aaa;padding-top:6px}
-.vp.vp-iframe{overflow:visible;margin-bottom:28px}
 
 @media(max-width:640px){
   .vp{border-radius:0}

@@ -34,12 +34,23 @@ const P = {
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/>',
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  heart: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
   moon: '<path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   whatsapp: '<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.2 2.2 1.3.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4z"/>'
 };
 export function icon(n, cls = "") { return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[n] || ""}</svg>`; }
 
+
+// ---------------- My List + Recently viewed (stored only on the visitor's device) ----------------
+const lsj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch (e) { return d; } };
+const lsw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+export const favs = {
+  list: () => lsj("mh:fav", []),
+  has: id => favs.list().includes(id),
+  toggle(id) { let l = favs.list(); const on = !l.includes(id); l = on ? [id, ...l] : l.filter(x => x !== id); lsw("mh:fav", l.slice(0, 200)); return on; }
+};
+export const hist = { list: () => lsj("mh:hist", []), add(id) { lsw("mh:hist", [id, ...hist.list().filter(x => x !== id)].slice(0, 24)); } };
 
 // ---------------- Theme (per visitor; admin only controls the default) ----------------
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -133,7 +144,7 @@ function headerHtml(site, active) {
       <nav class="nav hide-m" aria-label="Categories">
         <a class="nl ${active === "home" ? "active" : ""}" href="./">Home</a>
         ${main.map((c, i) => `<a class="nl ${i > 2 ? "xl" : ""} ${active === c ? "active" : ""}" href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}
-        <div class="dd"><button class="nl dd-btn" type="button">More ${icon("chevD")}</button><div class="dd-menu">${more.map(c => `<a href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}<a href="./?sort=top">Top Rated</a><a href="./?sort=latest">Latest</a></div></div>
+        <div class="dd"><button class="nl dd-btn" type="button">More ${icon("chevD")}</button><div class="dd-menu">${more.map(c => `<a href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}<a href="./?sort=top">Top Rated</a><a href="./?sort=latest">Latest</a><a href="./?list=fav">My List</a></div></div>
       </nav>
       <form class="search hide-m" action="./" role="search">
         ${icon("search")}<input type="search" name="q" placeholder="Search movies, series…" aria-label="Search" autocomplete="off">
@@ -154,6 +165,7 @@ function headerHtml(site, active) {
     <a href="./">${icon("home")} Home</a>
     ${cats.map((c, i) => `<a href="./?cat=${encodeURIComponent(c)}">${icon(["film", "bolt", "tv"][i % 3])} ${esc(c)}</a>`).join("")}
     <a href="./?sort=top">${icon("star")} Top Rated</a>
+    <a href="./?list=fav">${icon("heart")} My List</a>
     <button class="js-request">${icon("plus")} Request a Movie</button>
     ${site.telegram ? `<a href="${esc(site.telegram)}" target="_blank" rel="noopener">${icon("telegram")} Join Telegram</a>` : ""}
     <hr><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy-policy.html">Privacy Policy</a><a href="terms.html">Terms</a><a href="dmca.html">DMCA</a><a href="disclaimer.html">Disclaimer</a>
@@ -169,7 +181,7 @@ function footerHtml(site, active) {
         ${site.telegram ? `<a class="btn btn-tg sm" style="display:inline-flex" href="${esc(site.telegram)}" target="_blank" rel="noopener">${icon("telegram")} Join Telegram</a>` : ""}
       </div>
       <div><h4>Browse</h4>${(site.categories || []).slice(0, 6).map(c => `<a href="./?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>
-      <div><h4>Help</h4><a href="about.html">About Us</a><a href="contact.html">Contact Us</a><button class="linkbtn js-request">Request a Movie</button></div>
+      <div><h4>Help</h4><a href="./?list=fav">My List</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a><button class="linkbtn js-request">Request a Movie</button></div>
       <div><h4>Legal</h4><a href="privacy-policy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="dmca.html">DMCA</a><a href="disclaimer.html">Disclaimer</a></div>
     </div>
     <p class="foot-note">${esc(site.footerNote || "")}</p>
@@ -187,11 +199,25 @@ let _catalogForSuggest = null, _bound = false;
 export function setSuggestCatalog(c) { _catalogForSuggest = c; }
 
 // Renders header + footer immediately (no waiting for the network).
+// Optional Google Analytics (id is set by the admin in Settings). Loaded once, after the page is usable.
+let _ga = "";
+function loadAnalytics(site) {
+  const id = String(site.gaId || "").trim();
+  if (!/^G-[A-Z0-9]{4,}$/i.test(id) || _ga === id || site.demo) return;
+  _ga = id;
+  const go = () => {
+    const sc = document.createElement("script"); sc.async = true; sc.src = "https://www.googletagmanager.com/gtag/js?id=" + id; document.head.appendChild(sc);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date()); window.gtag("config", id);
+  };
+  ("requestIdleCallback" in window) ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1500);
+}
 export function renderShell(site, active = "") {
   const h = $("#site-header"), f = $("#site-footer");
   if (h) h.innerHTML = headerHtml(site, active);
   if (f) f.innerHTML = footerHtml(site, active);
   applyLook(site);
+  loadAnalytics(site);
   document.body.classList.add("ready");
 
   if (!_bound) {
@@ -228,7 +254,7 @@ export function renderShell(site, active = "") {
   });
 }
 
-const sig = s => JSON.stringify([s.name, s.tagline, s.categories, s.navMain, s.announcement, s.telegram, s.footerNote, s.theme, s.accent, s.demo]);
+const sig = s => JSON.stringify([s.name, s.tagline, s.categories, s.navMain, s.announcement, s.telegram, s.footerNote, s.theme, s.accent, s.demo, s.heroOn, s.keywords, s.gaId]);
 export const siteChanged = (a, b) => sig(a) !== sig(b);
 
 // For simple pages (legal, 404): instant shell from cache; first visit waits once for the server.
@@ -259,10 +285,12 @@ function initPWA() {
 }
 
 // ---------------- SEO helpers ----------------
-export function setMeta({ title, description, image, url, type = "website" }) {
+export function setMeta({ title, description, image, url, type = "website", keywords }) {
   if (title) document.title = title;
   const set = (sel, attr, val) => { if (!val) return; let el = document.head.querySelector(sel); if (!el) { el = document.createElement(sel.startsWith("link") ? "link" : "meta"); const m = sel.match(/\[(\w+)="([^"]+)"\]/); el.setAttribute(m[1], m[2]); document.head.appendChild(el); } el.setAttribute(attr, val); };
   set('meta[name="description"]', "content", description);
+  set('meta[name="keywords"]', "content", keywords);
+  set('meta[property="og:image:alt"]', "content", title);
   set('meta[property="og:title"]', "content", title);
   set('meta[property="og:description"]', "content", description);
   set('meta[property="og:image"]', "content", image);

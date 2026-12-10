@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Admin dashboard > Tools & SEO > "Download sitemap.xml" se nayi file banao aur isko replace karo -->
+<!-- Admin > Tools & SEO > "Download sitemap.xml" generates a fresh file with all titles; replace this one with it -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://skc47313-lang.github.io/MOVIEHUB/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
 <url><loc>https://skc47313-lang.github.io/MOVIEHUB/about.html</loc><priority>0.3</priority></url>

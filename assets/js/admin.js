@@ -332,7 +332,7 @@ async function vForm(id) {
       <label>Director<input name="director" value="${esc(d.director || "")}"></label>
       <label class="full">Cast<input name="cast" value="${esc(d.cast || "")}" placeholder="Actor 1, Actor 2"></label>
       <label class="full">Description / Story<textarea name="description" rows="4">${esc(d.description || "")}</textarea></label>
-      <label class="full">SEO tags<input name="tags" value="${esc((d.tags || []).join(", "))}" placeholder="movie name download, movie name hindi"></label>
+      <label class="full">SEO tags<input name="tags" value="${esc((d.tags || []).join(", "))}" placeholder="movie name download, movie name hindi"><span style="margin-top:6px"><button type="button" class="ab sm" id="autoTags">Auto-generate tags from title</button></span></label>
     </div>`)}
     ${card("Images", `<div class="g2">
       ${imgField("poster", "Poster / Thumbnail (vertical) *", d.poster, 600)}
@@ -447,6 +447,13 @@ async function vForm(id) {
 
   // images
   bindImgFields();
+  $("#autoTags").onclick = () => {
+    const f = $("#mf") || document.forms[0]; const g = n => (f.elements[n] ? String(f.elements[n].value).trim() : "");
+    const t = g("title"); if (!t) return toast("Enter the title first", "err");
+    const y = g("year"), lang = g("language") || "Hindi", cat = g("category");
+    const tags = [`${t} download`, `${t} watch online`, `${t} ${y} full movie`.replace(/\s+/g, " "), `${t} ${lang}`, `${t} ${lang} dubbed`, `${t} 480p`, `${t} 720p`, `${t} 1080p`, `${t} HD`, `${t} free`, `${t} web series`.replace(" web series", g("type") === "series" ? " web series all episodes" : " movie"), cat, ...g("genres").split(",").map(x => x.trim())].filter(Boolean);
+    f.elements.tags.value = [...new Set(tags)].join(", ");
+  };
   const shotsPrev = () => { $("#shotsPrev").innerHTML = $("[name=screenshots]").value.split("\n").map(s => s.trim()).filter(Boolean).map(u => `<img src="${esc(driveImage(u, 400))}" alt="">`).join(""); };
   $("[name=screenshots]").oninput = shotsPrev; shotsPrev();
   $("#upShots").onclick = () => $("#fShots").click();
@@ -572,16 +579,21 @@ function compress(file, maxW) {
 // ----------------------------- homepage poster strip -----------------------------
 function vHero() {
   let ids = (S.site.hero || []).map(h => h.id).filter(id => S.catalog.some(m => m.id === id));
+  let heroOn = S.site.heroOn !== false;
   const byId = id => S.catalog.find(m => m.id === id);
   const draw = () => {
     $("#view").innerHTML = card("Homepage poster strip", `
+      <div class="fld" style="margin-bottom:14px"><span>Show the poster strip on the homepage</span><div class="seg"><label><input type="radio" name="heroOn" value="1" ${heroOn ? "checked" : ""}> On</label><label><input type="radio" name="heroOn" value="0" ${heroOn ? "" : "checked"}> Off</label></div>
+        <small>Off = the strip disappears completely and the page moves up (no empty space). Your selection below is kept for when you switch it on again.</small></div>
+      <div id="heroBody" ${heroOn ? "" : 'style="opacity:.5"'}>
       <p class="mut" style="margin-bottom:12px">The auto-scrolling row of posters under the header. Pick titles and order them. <b>If the list is empty, the latest 20 titles are shown automatically.</b></p>
       <div id="hrows">${ids.map((id, i) => { const m = byId(id); return `<div class="hrow" data-i="${i}"><img src="${esc(driveImage(m.poster, 120))}" alt=""><b>${esc(m.title)} <small>${esc(m.year)}</small></b><button type="button" class="ab-icon up" title="Up">▲</button><button type="button" class="ab-icon dn" title="Down">▼</button><button type="button" class="ab-icon rm" title="Remove">${icon("close")}</button></div>`; }).join("") || `<p class="mut">Automatic mode (latest 20).</p>`}</div>
       <div class="qa" style="margin-top:12px">
         <select id="hadd" style="max-width:340px"><option value="">+ Add a title…</option>${S.catalog.filter(m => !ids.includes(m.id)).map(m => `<option value="${esc(m.id)}">${esc(m.title)} (${esc(m.year)})</option>`).join("")}</select>
         <button class="ab ab-primary" id="saveS">${icon("send")} Save</button>
         <button class="ab" id="autoS">Reset to automatic</button>
-      </div>`);
+      </div></div>`);
+    $$("input[name=heroOn]").forEach(r => r.onchange = () => { heroOn = r.value === "1"; $("#heroBody").style.opacity = heroOn ? "" : ".5"; });
     $$(".hrow").forEach(el => {
       const i = +el.dataset.i;
       el.querySelector(".up").onclick = () => { if (i > 0) [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; draw(); };
@@ -590,7 +602,7 @@ function vHero() {
     });
     $("#hadd").onchange = e => { if (e.target.value && ids.length < 30) { ids.push(e.target.value); draw(); } };
     $("#autoS").onclick = () => { ids = []; draw(); };
-    $("#saveS").onclick = e => busy(e.currentTarget, async () => { await backend.saveSite({ hero: ids.map(id => ({ id })) }); clearCache(); toast("Poster strip saved ✔", "ok"); });
+    $("#saveS").onclick = e => busy(e.currentTarget, async () => { await backend.saveSite({ hero: ids.map(id => ({ id })), heroOn }); clearCache(); toast(heroOn ? "Poster strip saved ✔" : "Poster strip is now OFF on the homepage ✔", "ok"); });
   };
   draw();
 }
@@ -628,6 +640,10 @@ function vSettings() {
       <div class="full fld"><span>Brand colour (buttons, highlights)</span>
         <div class="swatches" id="sws">${PRESETS.map(c => `<button type="button" class="sw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}<input type="color" id="accPick" value="${acc || "#e11d48"}"><button type="button" class="ab sm" id="accReset">Default</button></div></div>
     </div>`)}
+    ${card("SEO &amp; Analytics", `<div class="g2">
+      <label class="full">Extra keywords for the whole site (comma separated)<input name="keywords" value="${esc(s.keywords || "")}" placeholder="free movies, hindi dubbed, hd movies download"><small>Added to the homepage keywords. Every movie page already gets automatic tags: title + download / watch online / 720p / 1080p / language / genres, plus the SEO tags you type for that title.</small></label>
+      <label class="full">Google Analytics ID (optional)<input name="gaId" value="${esc(s.gaId || "")}" placeholder="G-XXXXXXXXXX"><small>Leave empty for no tracking. Visitors count then appears in your Google Analytics account.</small></label>
+    </div>`)}
     ${card("Player (optional)", `<div class="g2">
       <label class="full">Google Drive API key (optional – only for Drive links; makes streaming more reliable)<input name="driveApiKey" value="${esc(s.driveApiKey || "")}" placeholder="AIza…"><small>Restrict the key to your website address in Google Cloud. Not needed for other kinds of links.</small></label>
     </div>`)}
@@ -664,7 +680,7 @@ function vSettings() {
     e.preventDefault(); const f = new FormData(e.target); const g = k => String(f.get(k) || "").trim();
     busy(e.submitter, async () => {
       let url = g("url"); if (url && !url.endsWith("/")) url += "/";
-      await backend.saveSite({ name: g("name"), url, tagline: g("tagline"), email: g("email"), telegram: g("telegram"), announcement: g("announcement"), footerNote: g("footerNote"), driveApiKey: g("driveApiKey"), theme: g("theme") === "dark" ? "dark" : "light", accent: acc });
+      await backend.saveSite({ name: g("name"), url, tagline: g("tagline"), email: g("email"), telegram: g("telegram"), announcement: g("announcement"), footerNote: g("footerNote"), driveApiKey: g("driveApiKey"), keywords: g("keywords"), gaId: g("gaId"), theme: g("theme") === "dark" ? "dark" : "light", accent: acc });
       await backend.savePriv({ imgbbKey: g("imgbbKey"), githubToken: g("githubToken"), imgRepo: repoName({ imgRepo: g("imgRepo") }), imgBranch: g("imgBranch") || "main" });
       clearCache(); toast("Settings saved ✔", "ok");
     });
@@ -688,6 +704,7 @@ async function vList(col) {
 function vTools() {
   $("#view").innerHTML = `
     ${card("Sitemap for Google Search Console", `<p class="mut">After adding new titles, download sitemap.xml, replace the old file in your GitHub repo, then resubmit it in Search Console.</p><button class="ab ab-primary" id="sm">${icon("download")} Download sitemap.xml</button>`)}
+    ${card("Get found on Google – checklist", `<ol class="mut" style="margin:0 0 0 18px;line-height:1.7"><li>Search Console is already verified (the <code>google100c95d1bb879abe.html</code> file must stay in the repo).</li><li>Download <b>sitemap.xml</b> above, replace the file in your GitHub repo, then in Search Console › Sitemaps submit <code>sitemap.xml</code>.</li><li>Do this every time you add several new titles. Google reads each title page automatically (title, description, tags, poster and structured data are generated for every movie).</li><li>In Search Console › URL inspection you can paste a new movie link and press <b>Request indexing</b> to speed it up.</li><li>Fill <b>SEO tags</b> (use the Auto-generate button) and a good description for every title – it helps ranking.</li></ol>`)}
     ${card("Backup", `<p class="mut">Back up all titles and settings to a JSON file. You can import it again any time.</p><div class="qa"><button class="ab" id="ex">${icon("download")} Export backup</button><button class="ab" id="im">${icon("plus")} Import backup</button><input type="file" id="imf" accept=".json" hidden></div>`)}
     ${card("Maintenance", `<p class="mut">If a title is missing on the home page, rebuild the catalog from the movies collection.</p><button class="ab" id="rb">${icon("bolt")} Rebuild catalog</button>`)}`;
   $("#sm").onclick = () => {

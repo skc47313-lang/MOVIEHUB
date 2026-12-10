@@ -98,6 +98,8 @@ export function createPlayer(root, opts) {
   let locked = false, hideTimer = null, sleepTimer = null, loop = false;
   v.volume = store.get("vp:vol", 1);
   applyBrightness(); applyFit();
+  v.setAttribute("referrerpolicy", "no-referrer"); // many hosts refuse hot-linking when a referrer is sent
+  v.setAttribute("playsinline", ""); v.setAttribute("preload", "metadata");
 
   // ---------- source loading with fallback ----------
   function killHls() { if (hls) { try { hls.destroy(); } catch (e) { } hls = null; } }
@@ -154,7 +156,7 @@ export function createPlayer(root, opts) {
     }
     root.classList.add("vp-iframe");
     const isr = /youtube-nocookie/.test(iframe) ? iframe + "&autoplay=1" : iframe;
-    root.innerHTML = `<iframe src="${isr}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer"></iframe><div class="vp-iframe-note">Basic player - gestures are not available here. ${openLink}</div>`;
+    root.innerHTML = `<iframe src="${isr}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
   }
   function start() {
     if (started) return v.play();

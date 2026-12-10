@@ -1,11 +1,13 @@
 import { cachedMovie, loadMovie, cachedBoot, loadBoot, withDefaults, submitPublic } from "./data.js";
 import { movieSpec, playSpec, ytId } from "./links.js";
-import { $, $$, esc, icon, cardHtml, renderShell, siteChanged, setSuggestCatalog, setMeta, jsonLd, img, toast, modal, reveal, IMG_ATTR } from "./ui.js";
+import { $, $$, esc, icon, cardHtml, renderShell, siteChanged, setSuggestCatalog, setMeta, jsonLd, img, toast, modal, reveal, IMG_ATTR, favs, hist } from "./ui.js";
 import { createPlayer } from "./player.js";
 
 const id = new URLSearchParams(location.search).get("id");
 const root = $("#movie-root");
 const safeUrl = u => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "#";
+
+const dlBtn = (l, cls = "btn-soft sm") => `<a class="btn ${cls}" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener nofollow">${icon("download")} ${esc(l.label || "Download")}</a>`;
 
 // 1) instant paint from device cache
 const cb = cachedBoot();
@@ -38,7 +40,6 @@ function notFound() {
 }
 if (!id) notFound();
 
-const dlBtn = (l, cls = "btn-soft sm") => `<a class="btn ${cls}" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener nofollow">${icon("download")} ${esc(l.label || "Download")}</a>`;
 
 function render() {
   if (player) { player.destroy(); player = null; }
@@ -50,7 +51,10 @@ function render() {
   const titleY = `${m.title}${m.year ? " (" + m.year + ")" : ""}`;
   const desc = (m.description || "").slice(0, 155) || `Watch ${titleY} online and download in HD on ${site.name}.`;
   const poster = img(m.poster, 600), backdrop = img(m.backdrop || m.poster, 1600);
-  setMeta({ title: `${titleY} – Watch Online & Download HD | ${site.name}`, description: desc, image: poster, url, type: isSeries ? "video.tv_show" : "video.movie" });
+  hist.add(m.id);
+  const kwList = [...(m.tags || []), `${m.title} download`, `${m.title} watch online`, `${m.title} ${m.year || ""} full movie`.trim(), `${m.title} ${m.language || "hindi"}`, m.title + " HD", m.title + " 720p", m.title + " 1080p", ...(m.genres || []), m.category, m.language, isSeries ? "web series download" : "movie download", site.keywords].filter(Boolean);
+  const kw = [...new Set(kwList.map(x => String(x).trim()))].join(", ").slice(0, 600);
+  setMeta({ title: `${titleY} – Watch Online & Download HD | ${site.name}`, description: desc, image: poster, url, type: isSeries ? "video.tv_show" : "video.movie", keywords: kw });
   jsonLd({
     "@context": "https://schema.org", "@type": isSeries ? "TVSeries" : "Movie",
     name: m.title, image: poster, description: m.description || desc, datePublished: m.year ? String(m.year) : undefined,
@@ -97,6 +101,7 @@ function render() {
         ${canWatch ? `<a class="btn btn-primary" href="#watch" id="btnWatch">${icon("play")} Watch Now</a>` : ""}
         ${isSeries ? (seasons.length ? `<a class="btn btn-outline" href="#episodes">${icon("download")} Episodes &amp; Downloads</a>` : "") : (downloads.length ? `<a class="btn btn-outline" href="#download">${icon("download")} Download</a>` : "")}
         ${yt ? `<a class="btn btn-outline" href="#trailer">${icon("film")} Trailer</a>` : ""}
+        <button class="btn btn-outline" id="btnFav" aria-pressed="false">${icon("heart")} <span>Save</span></button>
         <button class="btn btn-outline" id="btnShare">${icon("share")} Share</button>
       </div>
     </div>
@@ -107,8 +112,8 @@ function render() {
 
   ${canWatch ? `<section class="panel" id="watch"><div class="panel-h"><h2>Watch Online</h2></div><div class="panel-b">
     <div id="player"></div>
-    <div class="player-meta"><span class="now" id="nowPlaying"></span><a id="openTab" href="#" target="_blank" rel="noopener nofollow" hidden>Not playing? Open in new tab ${icon("ext")}</a></div>
-    <p class="help">Swipe right side = volume · left side = brightness · swipe sideways = seek · double-tap = 10s. On PC use the mouse wheel and keyboard (Space, ←, →, F).</p>
+    <div class="player-meta"><span class="now" id="nowPlaying"></span><span class="pm-tip">Video not playing here?</span><a class="btn btn-outline sm" id="openTab" href="#" target="_blank" rel="noopener nofollow" hidden>${icon("ext")} Open in new tab</a></div>
+    <p class="help">Plays right here on the page. If it does not start (some hosts block embedding), tap <b>Open in new tab</b> – the video opens on its own page. Gestures: right side = volume · left side = brightness · swipe = seek · double-tap = 10s. PC: Space, ←, →, F.</p>
   </div></section>` : ""}
 
   ${isSeries && seasons.length ? `<section class="panel" id="episodes"><div class="panel-h"><h2>Episodes &amp; Download Links</h2></div><div class="panel-b">
@@ -190,6 +195,9 @@ function render() {
   const copy = () => { navigator.clipboard?.writeText(url).then(() => toast("Link copied!", "ok")).catch(() => toast(url)); };
   $("#btnShare").onclick = async () => { if (navigator.share) { try { await navigator.share({ title: titleY, url }); } catch (e) { } } else copy(); };
   $("#btnCopy").onclick = copy;
+  const favBtn = $("#btnFav"), paintFav = () => { const on = favs.has(m.id); favBtn.classList.toggle("on", on); favBtn.setAttribute("aria-pressed", on); $("span", favBtn).textContent = on ? "Saved" : "Save"; };
+  favBtn.onclick = () => { const on = favs.toggle(m.id); paintFav(); toast(on ? "Added to My List" : "Removed from My List", "ok"); };
+  paintFav();
   $("#btnReport").onclick = () => modal("Report a problem", `<form class="form" id="repForm">
       <label>What's wrong?<select name="reason"><option>Video not playing</option><option>Download link not working</option><option>Wrong movie / bad quality</option><option>Audio problem</option><option>Other</option></select></label>
       <label>Details (optional)<textarea name="more" maxlength="300" rows="3"></textarea></label>

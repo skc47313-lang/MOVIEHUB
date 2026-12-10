@@ -23,5 +23,8 @@ export const SITE_DEFAULTS = {
   categories: ["Hollywood", "Bollywood", "South", "Web Series", "Anime", "Dual Audio"],
   navMain: 4,
   hero: [],            // [{id}] - empty = latest titles automatically
+  heroOn: true,        // false = poster strip hidden completely (no empty space)
+  keywords: "",        // extra SEO keywords for the whole site (comma separated)
+  gaId: "",            // optional Google Analytics id, e.g. G-XXXXXXXXXX
   footerNote: "All content is provided by third parties. If you own the rights to any title and want it removed, please see our DMCA page."
 };

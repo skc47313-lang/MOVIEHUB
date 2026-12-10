@@ -94,6 +94,8 @@ button{background:none;border:0;cursor:pointer}
 
 /* ---------- poster strip (hero) ---------- */
 .strip{background:var(--surface);border-bottom:1px solid var(--line)}
+.strip[hidden],html[data-hero=off] #hero{display:none!important}
+.btn.on{color:var(--accent);border-color:var(--accent)}.btn.on .ic{fill:var(--accent)}
 .strip-in{position:relative;padding:14px 0}
 .strip-track{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding:0 16px;overscroll-behavior-x:contain}
 .strip-track::-webkit-scrollbar{display:none}
@@ -174,7 +176,7 @@ main{min-height:60vh}
 .help{margin-top:12px;font-size:13px;color:var(--muted)}
 .help ol{margin:6px 0 0 18px}.help li{margin:2px 0}
 .player-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
-.player-meta a{color:var(--accent);font-weight:600}
+.player-meta .now{margin-right:auto;min-width:0;overflow-wrap:anywhere}.player-meta .btn{flex:none}.pm-tip{font-size:13px}
 .now{font-weight:700;color:var(--text)}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .shots button{aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--surface2);border:1px solid var(--line)}

@@ -40,8 +40,17 @@ function dec(v) {
 }
 function decFields(f) { const o = {}; for (const k in (f || {})) o[k] = dec(f[k]); return o; }
 
+// fetch with a hard timeout so a slow / blocked network can never leave the page loading forever
+async function tfetch(url, opt = {}, ms = 7000) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: ac.signal }); }
+  catch (e) { throw new Error(e.name === "AbortError" ? "TIMEOUT" : "NETWORK"); }
+  finally { clearTimeout(t); }
+}
+const withTimeout = (p, ms, msg = "TIMEOUT") => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+
 async function restBatch(paths) {
-  const r = await fetch(`${API}:batchGet?key=${KEY}`, {
+  const r = await tfetch(`${API}:batchGet?key=${KEY}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ documents: paths.map(p => `${ROOT}/${p}`) })
   });
@@ -52,7 +61,7 @@ async function restBatch(paths) {
   return out;
 }
 async function restDoc(path) {
-  const r = await fetch(`${API}/${path}?key=${KEY}`);
+  const r = await tfetch(`${API}/${path}?key=${KEY}`);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("REST " + r.status);
   return decFields((await r.json()).fields);
@@ -91,18 +100,28 @@ export async function loadBoot(force = false) {
   if (c && !force && c.age < FRESH) return { site: c.site, catalog: c.catalog, fresh: false };
   let site = {}, catalog = [];
   try {
-    const r = await restBatch(["meta/site", "meta/catalog"]);
+    let r;
+    try { r = await restBatch(["meta/site", "meta/catalog"]); }
+    catch (e0) { if (e0.message !== "NETWORK") throw e0; r = await restBatch(["meta/site", "meta/catalog"]); } // one quick retry
     site = r["meta/site"] || {}; catalog = (r["meta/catalog"] || {}).items || [];
   } catch (e) {
     console.warn("REST failed, using SDK", e);
     try {
-      const { db, fs } = await fire();
-      const [s, cs] = await Promise.all([fs.getDoc(fs.doc(db, "meta", "site")), fs.getDoc(fs.doc(db, "meta", "catalog"))]);
+      const got = await withTimeout((async () => {
+        const { db, fs } = await fire();
+        return Promise.all([fs.getDoc(fs.doc(db, "meta", "site")), fs.getDoc(fs.doc(db, "meta", "catalog"))]);
+      })(), 6000);
+      const [s, cs] = got;
       site = s.exists() ? s.data() : {}; catalog = cs.exists() ? (cs.data().items || []) : [];
-    } catch (e2) { console.warn(e2); if (c) return { site: c.site, catalog: c.catalog, fresh: false }; throw e2; }
+    } catch (e2) {
+      console.warn(e2);
+      if (c) return { site: c.site, catalog: c.catalog, fresh: false };
+      const err = new Error(e.message || e2.message); err.code = e.message; throw err;
+    }
   }
   sortCatalog(catalog);
   ls.set("mh:boot", { t: Date.now(), site, catalog });
+  try { localStorage.setItem("mh:hero", site.heroOn === false ? "0" : "1"); } catch (e) { }
   try { if (site.theme) localStorage.setItem("mh:defTheme", site.theme); site.accent ? localStorage.setItem("mh:accent", site.accent) : localStorage.removeItem("mh:accent"); } catch (e) { }
   return { site: withDefaults(site), catalog, fresh: true };
 }
@@ -121,7 +140,7 @@ export async function loadMovie(id, force = false) {
   let d = null;
   try { d = await restDoc("movies/" + encodeURIComponent(id)); }
   catch (e) {
-    try { const { db, fs } = await fire(); const s = await fs.getDoc(fs.doc(db, "movies", id)); d = s.exists() ? s.data() : null; }
+    try { const s = await withTimeout((async () => { const { db, fs } = await fire(); return fs.getDoc(fs.doc(db, "movies", id)); })(), 9000); d = s.exists() ? s.data() : null; }
     catch (e2) { console.warn(e2); if (c) return c.movie; throw e2; }
   }
   if (!d) { ls.del("mh:m:" + id); return null; }

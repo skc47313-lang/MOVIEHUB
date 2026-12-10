@@ -1,6 +1,6 @@
 // Service worker: makes the site installable (PWA) and caches the app shell.
 // Bump the version whenever CSS/JS changes so visitors get the new files.
-const V = "mh-v3";
+const V = "mh-v4";
 const SHELL = ["./", "index.html", "movie.html", "assets/css/style.css", "assets/css/player.css",
   "assets/js/config.js", "assets/js/data.js", "assets/js/links.js", "assets/js/ui.js", "assets/js/home.js", "assets/js/movie.js", "assets/js/player.js",
   "assets/img/icon-192.png", "assets/img/poster-fallback.svg", "manifest.json"];
